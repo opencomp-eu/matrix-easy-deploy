@@ -102,6 +102,7 @@ class BackupRestoreScriptTests(unittest.TestCase):
                 fake_bin / "borgmatic",
                 "#!/usr/bin/env bash\n"
                 "echo borgmatic:$* >> \"$EVENTS\"\n"
+                "if [[ \"${1:-}\" == \"--help\" ]]; then echo 'rcreate (init, -I)'; exit 0; fi\n"
                 "if [[ \"$*\" == *\" list\"* ]]; then echo archive-1; fi\n"
                 "exit 0\n",
             )
@@ -122,8 +123,8 @@ class BackupRestoreScriptTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, msg=result.stderr)
             lines = events.read_text().splitlines()
             self.assertTrue(any(line.startswith("docker:exec ") and "pg_dump" in line for line in lines))
-            self.assertIn("borgmatic:--config", lines[1])
-            self.assertTrue(any(" repo-create " in line for line in lines))
+            self.assertTrue(any(line.startswith("borgmatic:--config") for line in lines))
+            self.assertTrue(any(" rcreate " in line for line in lines))
             self.assertTrue(any(" create " in line for line in lines))
             self.assertTrue(any(" prune" in line for line in lines))
             self.assertTrue(any(" check" in line for line in lines))
